@@ -5,6 +5,8 @@ import '../models/pest_alert.dart';
 import '../models/pest_source.dart';
 import '../repositories/pest_repository.dart';
 import 'dependency_providers.dart';
+import 'location_provider.dart';
+import 'profile_provider.dart';
 
 class PestNotifier extends AsyncNotifier<PestState> {
   PestRepository get _repository => ref.read(pestRepositoryProvider);

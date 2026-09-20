@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../providers/location_provider.dart';
 import '../providers/profile_provider.dart';
 import '../providers/settings_provider.dart';
 import '../utils/validators.dart';
@@ -46,12 +47,13 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
   Future<void> _save() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
+    final district = _districtController.text.trim();
     final updates = <String, dynamic>{
       'name': _nameController.text.trim(),
       if (_emailController.text.trim().isNotEmpty)
         'email': _emailController.text.trim(),
-      if (_districtController.text.trim().isNotEmpty)
-        'district': _districtController.text.trim(),
+      if (district.isNotEmpty)
+        'district': district,
       if (_cropController.text.trim().isNotEmpty)
         'crop': _cropController.text.trim(),
       if (_farmSizeController.text.trim().isNotEmpty)
@@ -62,6 +64,9 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
     };
 
     await ref.read(profileProvider.notifier).updateProfile(updates);
+    if (district.isNotEmpty) {
+      await ref.read(locationProvider.notifier).selectDistrict(district);
+    }
     await ref.read(settingsProvider.notifier).setLanguage(_language);
     if (mounted) context.pop();
   }

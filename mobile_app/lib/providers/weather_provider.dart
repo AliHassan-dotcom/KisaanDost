@@ -5,6 +5,7 @@ import '../models/weather_forecast.dart';
 import '../models/weather_summary.dart';
 import '../repositories/weather_repository.dart';
 import 'dependency_providers.dart';
+import 'location_provider.dart';
 
 class WeatherState {
   const WeatherState({
@@ -27,8 +28,26 @@ class WeatherNotifier extends AsyncNotifier<WeatherState> {
 
   @override
   Future<WeatherState> build() async {
+    String locationDistrict = '';
+    try {
+      final locDistrict = ref.watch(locationProvider.select((s) => s.location.district));
+      if (locDistrict.isNotEmpty) locationDistrict = locDistrict;
+    } catch (_) {}
+
     final districts = await _repository.getDistricts();
-    final selected = districts.isNotEmpty ? districts.first : null;
+
+    District? selected;
+    if (districts.isNotEmpty) {
+      if (locationDistrict.isNotEmpty) {
+        selected = districts.firstWhere(
+          (d) => d.name.toLowerCase() == locationDistrict.toLowerCase(),
+          orElse: () => districts.first,
+        );
+      } else {
+        selected = districts.first;
+      }
+    }
+
     if (selected == null) {
       return const WeatherState(districts: <District>[]);
     }

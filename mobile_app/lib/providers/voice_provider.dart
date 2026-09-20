@@ -10,6 +10,7 @@ import '../config/env_config.dart';
 import '../config/gemini_live_config.dart';
 import '../models/voice_chat_message.dart';
 import '../providers/location_provider.dart';
+import '../providers/profile_provider.dart';
 import '../services/audio_service.dart';
 import '../services/gemini_live_service.dart';
 import '../services/greeting_handler.dart';
@@ -84,11 +85,12 @@ class VoiceState {
 /// State notifier managing the entire Voice Assistant lifecycle
 class VoiceNotifier extends StateNotifier<VoiceState> {
   VoiceNotifier({
-    this._ref,
+    Ref? ref,
     AudioService? audioService,
     GeminiLiveService? geminiLiveService,
     VoiceAssistantEngine? voiceEngine,
-  })  : _audioService = audioService ?? AudioService(),
+  })  : _ref = ref,
+        _audioService = audioService ?? AudioService(),
         _geminiLiveService = geminiLiveService ?? GeminiLiveService(),
         _voiceEngine = voiceEngine ?? VoiceAssistantEngine(),
         super(VoiceState(apiKey: GeminiLiveConfig.apiKey));
@@ -254,7 +256,10 @@ class VoiceNotifier extends StateNotifier<VoiceState> {
     if (GreetingHandler.isGreeting(text)) {
       aiReplyText = GreetingHandler.getGreetingResponse(text, language: effectiveLanguage);
     } else {
-      final district = _ref?.read(locationProvider).location.district ?? 'Lahore';
+      final district = _ref?.read(locationProvider).location.district ??
+          _ref?.read(profileProvider).value?.district ??
+          'Lahore';
+      final crop = _ref?.read(profileProvider).value?.crop ?? 'Wheat';
 
       // 1. Try production high-intelligence FastAPI backend
       final candidateUrls = AppConfig.candidateBaseUrls
@@ -276,7 +281,7 @@ class VoiceNotifier extends StateNotifier<VoiceState> {
                 body: jsonEncode(<String, dynamic>{
                   'query': text,
                   'district': district,
-                  'crop': 'Wheat',
+                  'crop': crop,
                   'language': effectiveLanguage,
                 }),
               )

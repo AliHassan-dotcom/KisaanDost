@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../providers/location_provider.dart';
 import '../providers/profile_provider.dart';
 import '../providers/settings_provider.dart';
 import '../widgets/kd_app_bar.dart';
@@ -11,11 +12,14 @@ class IrrigationScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final profileAsync = ref.watch(profileProvider);
+    final locationState = ref.watch(locationProvider);
     final settings = ref.watch(settingsProvider);
     final isUrdu = settings.language == 'ur';
 
-    final cropName = profileAsync.value?.crop ?? 'Wheat';
-    final districtName = profileAsync.value?.district ?? 'Lahore';
+    final cropName = profileAsync.value?.crop?.isNotEmpty == true ? profileAsync.value!.crop! : 'Wheat';
+    final districtName = locationState.location.district.isNotEmpty
+        ? locationState.location.district
+        : (profileAsync.value?.district ?? 'Lahore');
 
     return Scaffold(
       appBar: KdAppBar(

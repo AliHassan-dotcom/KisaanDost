@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../providers/location_provider.dart';
+import '../providers/profile_provider.dart';
 import '../providers/settings_provider.dart';
 import '../widgets/kd_app_bar.dart';
 
@@ -21,6 +23,24 @@ class _WhatIfAnalysisScreenState extends ConsumerState<WhatIfAnalysisScreen> {
   double _humidityDelta = 0.0; // -25 to +25 %
   double _sowingShift = 0.0; // -15 to +30 days
   double _irrigationRatio = 1.0; // 0.6 to 1.4
+
+  @override
+  void initState() {
+    super.initState();
+    final location = ref.read(locationProvider).location;
+    final profile = ref.read(profileProvider).value;
+    if (location.district.isNotEmpty) {
+      _district = location.district;
+    } else if (profile?.district != null && profile!.district!.isNotEmpty) {
+      _district = profile.district!;
+    }
+    if (profile?.crop != null && profile!.crop!.isNotEmpty) {
+      _crop = profile.crop!;
+    }
+    if (profile?.farmSizeAcres != null && profile!.farmSizeAcres! > 0) {
+      _acres = profile.farmSizeAcres!;
+    }
+  }
 
   void _applyPreset(String name) {
     setState(() {

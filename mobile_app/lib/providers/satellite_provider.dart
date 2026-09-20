@@ -5,6 +5,8 @@ import '../models/satellite_record.dart';
 import '../models/satellite_summary.dart';
 import '../repositories/satellite_repository.dart';
 import 'dependency_providers.dart';
+import 'location_provider.dart';
+import 'profile_provider.dart';
 
 class SatelliteState {
   const SatelliteState({
@@ -51,8 +53,11 @@ class SatelliteState {
 }
 
 class SatelliteNotifier extends StateNotifier<SatelliteState> {
-  SatelliteNotifier(this._repository)
-      : super(const SatelliteState(selectedDistrict: 'Lahore', selectedCrop: 'wheat')) {
+  SatelliteNotifier(
+    this._repository, {
+    String initialDistrict = 'Lahore',
+    String initialCrop = 'wheat',
+  }) : super(SatelliteState(selectedDistrict: initialDistrict, selectedCrop: initialCrop)) {
     loadInitial();
   }
 
@@ -123,7 +128,11 @@ class SatelliteNotifier extends StateNotifier<SatelliteState> {
 final satelliteNotifierProvider =
     StateNotifierProvider<SatelliteNotifier, SatelliteState>((ref) {
   final repository = ref.watch(satelliteRepositoryProvider);
-  return SatelliteNotifier(repository);
+  final location = ref.watch(locationProvider).location;
+  final profile = ref.watch(profileProvider).value;
+  final district = location.district.isNotEmpty ? location.district : (profile?.district ?? 'Lahore');
+  final crop = (profile?.crop?.isNotEmpty == true ? profile!.crop! : 'wheat').toLowerCase();
+  return SatelliteNotifier(repository, initialDistrict: district, initialCrop: crop);
 });
 
 // Legacy backward-compatible provider for screens watching AsyncValue<SatelliteSummary>
