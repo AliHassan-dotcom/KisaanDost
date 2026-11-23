@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: kisaandost-backend
+    env: docker
+    plan: free
+    region: oregon
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: USE_DATABASE
+        value: "false"
+      - key: JWT_SECRET_KEY
+        generateValue: true

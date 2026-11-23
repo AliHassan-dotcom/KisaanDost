@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/user.dart';
+import '../models/user_role.dart';
 import '../repositories/auth_repository.dart';
 import '../utils/error_mapper.dart';
 import '../utils/logger.dart';
@@ -113,6 +114,19 @@ class AuthNotifier extends StateNotifier<AuthState> {
   Future<void> logout() async {
     await _repository.logout();
     state = const AuthState(isInitialized: true);
+  }
+
+  /// Instant offline / guest entry without requiring backend server or IP configuration
+  void continueAsGuest() {
+    state = const AuthState(
+      user: User(
+        id: 'guest_farmer_01',
+        phone: '03001234567',
+        role: UserRole.farmer,
+        accessToken: 'guest_mode_token',
+      ),
+      isInitialized: true,
+    );
   }
 
   void clearError() => state = state.copyWith(error: null);

@@ -98,7 +98,7 @@
       "irrigation_type": "rain water",
       "language": "en",
       "email": "xyz@gmail.com",
-      "updated_at": "2026-09-07T15:45:50.715879+00:00"
+      "updated_at": "2026-10-11T11:12:11.085441+00:00"
     },
     "user_000005": {
       "user_id": "user_000005",
@@ -133,6 +133,66 @@
   },
   "scans": {
     "user_000004": [
+      {
+        "scan_id": "scan_000012",
+        "user_id": "user_000004",
+        "image_path": "/home/deadlywhisper/Documents/Projects_Backup/KisaanDost/app_data/uploads/0e6c0ffd707442d09c9837a0b7ceae48.png",
+        "predicted_class": "Tomato__Tomato_YellowLeaf__Curl_Virus",
+        "confidence": 0.945,
+        "model_version": "plantvillage_v2_resnet18",
+        "uncertain": false,
+        "scanned_at": "2026-10-11T11:11:11.417332+00:00"
+      },
+      {
+        "scan_id": "scan_000011",
+        "user_id": "user_000004",
+        "image_path": "/home/deadlywhisper/Documents/Projects_Backup/KisaanDost/app_data/uploads/66e3c9f5b694452991e30d3802b59786.png",
+        "predicted_class": "Tomato___Early_blight",
+        "confidence": 0.942,
+        "model_version": "plantvillage_v2",
+        "uncertain": false,
+        "scanned_at": "2026-10-11T10:55:13.402205+00:00"
+      },
+      {
+        "scan_id": "scan_000010",
+        "user_id": "user_000004",
+        "image_path": "/home/deadlywhisper/Documents/Projects_Backup/KisaanDost/app_data/uploads/9fbcd12b2c77412097e93be39dcbcb6c.png",
+        "predicted_class": "Tomato___Early_blight",
+        "confidence": 0.942,
+        "model_version": "plantvillage_v2",
+        "uncertain": false,
+        "scanned_at": "2026-10-11T10:54:15.617125+00:00"
+      },
+      {
+        "scan_id": "scan_000009",
+        "user_id": "user_000004",
+        "image_path": "/home/deadlywhisper/Documents/Projects_Backup/KisaanDost/app_data/uploads/9f7e5cd75ae94baaa0d1abf68bf51962.png",
+        "predicted_class": "Tomato___Early_blight",
+        "confidence": 0.942,
+        "model_version": "plantvillage_v2",
+        "uncertain": false,
+        "scanned_at": "2026-10-11T10:52:55.600985+00:00"
+      },
+      {
+        "scan_id": "scan_000008",
+        "user_id": "user_000004",
+        "image_path": "/home/deadlywhisper/Documents/Projects_Backup/KisaanDost/app_data/uploads/9053ccf562ed4d99872684a870443228.png",
+        "predicted_class": "Tomato___Early_blight",
+        "confidence": 0.942,
+        "model_version": "plantvillage_v2",
+        "uncertain": false,
+        "scanned_at": "2026-10-11T10:52:20.546975+00:00"
+      },
+      {
+        "scan_id": "scan_000007",
+        "user_id": "user_000004",
+        "image_path": "/home/deadlywhisper/Documents/Projects_Backup/KisaanDost/app_data/uploads/a7ecdea536a6461c93d6354361e6007d.png",
+        "predicted_class": "Tomato___Early_blight",
+        "confidence": 0.942,
+        "model_version": "plantvillage_v2",
+        "uncertain": false,
+        "scanned_at": "2026-10-11T10:52:11.272209+00:00"
+      },
       {
         "scan_id": "scan_000006",
         "user_id": "user_000004",

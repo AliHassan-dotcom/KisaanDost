@@ -262,40 +262,35 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       )
                     : const Text('Login'),
               ),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: () {
+                  ref.read(authProvider.notifier).continueAsGuest();
+                },
+                icon: const Icon(Icons.bolt, color: Colors.green),
+                label: const Text(
+                  'فوری رسائی / Quick Guest Access',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  side: BorderSide(color: Colors.green.shade600, width: 1.5),
+                ),
+              ),
               TextButton(
                 onPressed: () => context.push(AppRoutes.register),
                 child: const Text('Create an account'),
               ),
               const SizedBox(height: 20),
-              InkWell(
-                onTap: _showServerConfigDialog,
-                borderRadius: BorderRadius.circular(10),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                  decoration: BoxDecoration(
-                    color: Colors.green.shade50,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: Colors.green.shade200),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: <Widget>[
-                      Icon(Icons.wifi_tethering, size: 16, color: Colors.green.shade900),
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: Text(
-                          'Server Host: ${AppConfig.apiBaseUrl}',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.green.shade900,
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      Icon(Icons.edit, size: 14, color: Colors.green.shade700),
-                    ],
+              Center(
+                child: GestureDetector(
+                  onLongPress: _showServerConfigDialog,
+                  child: Text(
+                    'Kisaan Dost v1.0.0 • Offline-Ready',
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: Colors.grey.shade500,
+                    ),
                   ),
                 ),
               ),

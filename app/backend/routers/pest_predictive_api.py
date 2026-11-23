@@ -13,9 +13,20 @@ MODEL_1_PATH = os.path.join(MODEL_DIR, "pest_prediction_model_v1.pkl")
 MODEL_2_PATH = os.path.join(MODEL_DIR, "pesticide_recommendation_model_v1.pkl")
 MODEL_3_PATH = os.path.join(MODEL_DIR, "ipm_advice_generator_v1.pkl")
 
-ml_model_payload = joblib.load(MODEL_1_PATH) if os.path.exists(MODEL_1_PATH) else None
-pesticide_rules = joblib.load(MODEL_2_PATH) if os.path.exists(MODEL_2_PATH) else {}
-ipm_matrix = joblib.load(MODEL_3_PATH) if os.path.exists(MODEL_3_PATH) else {}
+try:
+    ml_model_payload = joblib.load(MODEL_1_PATH) if os.path.exists(MODEL_1_PATH) else None
+except Exception:
+    ml_model_payload = None
+
+try:
+    pesticide_rules = joblib.load(MODEL_2_PATH) if os.path.exists(MODEL_2_PATH) else {}
+except Exception:
+    pesticide_rules = {}
+
+try:
+    ipm_matrix = joblib.load(MODEL_3_PATH) if os.path.exists(MODEL_3_PATH) else {}
+except Exception:
+    ipm_matrix = {}
 
 class PestAnalysisRequest(BaseModel):
     crop_type: str = "Wheat"
