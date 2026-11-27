@@ -366,13 +366,18 @@ async def disease_scanner(
         },
     }
 
-    # Exact class normalization map (prevents false keyword overlaps!)
+    # Exact class normalization map (covers ResNet18 15-class + EfficientNet-B0 37-class Pakistan Multicrop)
     exact_class_map = {
         "pepper__bell___bacterial_spot": "pepper_bell_bacterial_spot",
+        "pepper_bell_bacterial_spot": "pepper_bell_bacterial_spot",
         "pepper__bell___healthy": "healthy",
+        "pepper_bell_healthy": "healthy",
         "potato___early_blight": "potato_early_blight",
+        "potato_early_blight": "potato_early_blight",
         "potato___late_blight": "potato_late_blight",
+        "potato_late_blight": "potato_late_blight",
         "potato___healthy": "healthy",
+        "potato_healthy": "healthy",
         "tomato_bacterial_spot": "tomato_bacterial_spot",
         "tomato_early_blight": "tomato_early_blight",
         "tomato___early_blight": "tomato_early_blight",
@@ -381,15 +386,27 @@ async def disease_scanner(
         "tomato_septoria_leaf_spot": "tomato_septoria_leaf_spot",
         "tomato_spider_mites_two_spotted_spider_mite": "tomato_spider_mites",
         "tomato__target_spot": "tomato_target_spot",
+        "tomato_target_spot": "tomato_target_spot",
         "tomato__tomato_yellowleaf__curl_virus": "tomato_yellow_leaf_curl_virus",
+        "tomato_tomato_yellowleaf_curl_virus": "tomato_yellow_leaf_curl_virus",
         "tomato__tomato_mosaic_virus": "tomato_mosaic_virus",
+        "tomato_tomato_mosaic_virus": "tomato_mosaic_virus",
         "tomato_healthy": "healthy",
         "wheat___yellow_rust": "wheat_yellow_rust",
         "wheat_yellow_rust": "wheat_yellow_rust",
+        "wheat_stripe_rust": "wheat_yellow_rust",
         "wheat_brown_rust": "wheat_brown_rust",
+        "wheat_septoria": "wheat_brown_rust",
+        "wheat_healthy": "healthy",
         "rice_blast": "rice_blast",
+        "rice_bacterial_leaf_blight": "rice_blast",
+        "rice_brown_spot": "rice_blast",
+        "rice_leaf_smut": "rice_blast",
         "cotton_bacterial_blight": "cotton_bacterial_blight",
         "cotton_leaf_curl_virus": "cotton_leaf_curl_virus",
+        "cotton_curl_virus": "cotton_leaf_curl_virus",
+        "cotton_fussarium_wilt": "cotton_bacterial_blight",
+        "cotton_healthy": "healthy",
     }
 
     matched = None
@@ -406,6 +423,28 @@ async def disease_scanner(
             matched["crop"] = crop_prefix
             matched["common"] = f"{crop_prefix} — Healthy Leaf"
             matched["urdu"] = f"{crop_prefix} کا صحت مند پتا"
+        elif norm.startswith("pests_"):
+            pest_name = norm.replace("pests_", "").replace("_", " ").title()
+            beneficial = pest_name.lower() in {"bees", "earthworms", "wasp"}
+            matched = {
+                "crop": "Field Pest Vision",
+                "common": f"{pest_name} ({'Beneficial Organism' if beneficial else 'Crop Pest Detected'})",
+                "scientific": "Insecta / Field Pest Classifier (EfficientNet-B0)",
+                "urdu": f"{'مفید کیڑا — سپرے نہ کریں' if beneficial else 'فصل کا نقصان دہ کیڑا'}: {pest_name}",
+                "severity": "None" if beneficial else "High",
+                "symptoms": (
+                    f"{pest_name} is beneficial for pollination or soil health — DO NOT spray!"
+                    if beneficial
+                    else f"Active {pest_name} infestation detected on crop foliage."
+                ),
+                "chemical": "No spray — Protect beneficials" if beneficial else "Proclaim 019 EC / Chlorpyrifos / Lambda-Cyhalothrin (per DPP ETL)",
+                "dosage": "0 ml/acre" if beneficial else "200 ml/acre",
+                "water_liters": 0 if beneficial else 100,
+                "cost_pkr": 0 if beneficial else 1400,
+                "phi_days": 0 if beneficial else 14,
+                "ipm_cultural": "Preserve natural predators and pollinators." if beneficial else "Deploy pheromone/light traps and spray only above Economic Threshold Level (ETL).",
+                "immediate_action": "Do not spray!" if beneficial else f"Scout field for {pest_name} density and apply targeted IPM control.",
+            }
         elif norm in exact_class_map:
             matched = disease_kb[exact_class_map[norm]]
         else:

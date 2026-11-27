@@ -125,7 +125,7 @@ def build_transforms() -> Tuple[transforms.Compose, transforms.Compose]:
     return train_tf, eval_tf
 
 
-def train(epochs: int, batch_size: int, lr: float, max_per_class: int) -> None:
+def train(epochs: int, batch_size: int, lr: float, max_per_class: int, freeze_backbone: bool = False) -> None:
     project_root = Path(__file__).resolve().parents[2]
     models_dir = project_root / "Kisaan_Dost_Data" / "models"
     processed_dir = project_root / "Kisaan_Dost_Data" / "data" / "processed"
@@ -144,9 +144,15 @@ def train(epochs: int, batch_size: int, lr: float, max_per_class: int) -> None:
     val_loader = DataLoader(LeafDataset(val_items, eval_tf), batch_size=batch_size, shuffle=False, num_workers=2)
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    print(f"[INFO] Training EfficientNet-B0 on device: {device}")
+    print(f"[INFO] Training EfficientNet-B0 on device: {device} (freeze_backbone={freeze_backbone})", flush=True)
 
     model = models.efficientnet_b0(weights=models.EfficientNet_B0_Weights.DEFAULT)
+    if freeze_backbone:
+        for param in model.features.parameters():
+            param.requires_grad = False
+        # Unfreeze top 2 feature blocks for domain adaptation to crop leaves
+        for param in model.features[-2:].parameters():
+            param.requires_grad = True
     in_features = model.classifier[1].in_features
     model.classifier = nn.Sequential(
         nn.Dropout(0.3),
@@ -155,7 +161,8 @@ def train(epochs: int, batch_size: int, lr: float, max_per_class: int) -> None:
     model.to(device)
 
     criterion = nn.CrossEntropyLoss(label_smoothing=0.05)
-    optimizer = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=1e-4)
+    trainable_params = [p for p in model.parameters() if p.requires_grad]
+    optimizer = torch.optim.AdamW(trainable_params, lr=lr, weight_decay=1e-4)
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=epochs)
 
     best_acc = 0.0
@@ -185,7 +192,7 @@ def train(epochs: int, batch_size: int, lr: float, max_per_class: int) -> None:
                 total += targets.size(0)
 
         val_acc = correct / max(1, total)
-        print(f"Epoch {epoch:02d}/{epochs} | Train Loss: {running_loss/len(train_items):.4f} | Val Acc: {val_acc*100:.2f}%")
+        print(f"Epoch {epoch:02d}/{epochs} | Train Loss: {running_loss/len(train_items):.4f} | Val Acc: {val_acc*100:.2f}%", flush=True)
 
         if val_acc > best_acc:
             best_acc = val_acc
@@ -232,5 +239,6 @@ if __name__ == "__main__":
     parser.add_argument("--batch-size", type=int, default=32)
     parser.add_argument("--lr", type=float, default=3e-4)
     parser.add_argument("--max-per-class", type=int, default=800)
+    parser.add_argument("--freeze-backbone", action="store_true")
     args = parser.parse_args()
-    train(args.epochs, args.batch_size, args.lr, args.max_per_class)
+    train(args.epochs, args.batch_size, args.lr, args.max_per_class, args.freeze_backbone)
