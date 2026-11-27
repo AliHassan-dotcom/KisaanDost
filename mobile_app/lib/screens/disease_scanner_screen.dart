@@ -1,8 +1,11 @@
-import 'dart:io';
+import 'dart:convert';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 
+import '../config/app_config.dart';
 import '../providers/settings_provider.dart';
 import '../widgets/kd_app_bar.dart';
 
@@ -16,8 +19,9 @@ class DiseaseScannerScreen extends ConsumerStatefulWidget {
 class _DiseaseScannerScreenState extends ConsumerState<DiseaseScannerScreen>
     with SingleTickerProviderStateMixin {
   final ImagePicker _picker = ImagePicker();
-  String? _selectedImagePath;
+  Uint8List? _selectedImageBytes;
   bool _isAnalyzing = false;
+  String? _scanError;
   Map<String, dynamic>? _diagnosisResult;
 
   late AnimationController _scanAnimationController;
@@ -129,28 +133,78 @@ class _DiseaseScannerScreenState extends ConsumerState<DiseaseScannerScreen>
   }
 
   Future<void> _pickImage(ImageSource source) async {
-    final picked = await _picker.pickImage(source: source);
+    final picked = await _picker.pickImage(source: source, imageQuality: 85);
     if (picked == null) return;
 
+    final bytes = await picked.readAsBytes();
     setState(() {
-      _selectedImagePath = picked.path;
+      _selectedImageBytes = bytes;
       _isAnalyzing = true;
+      _scanError = null;
     });
 
-    // Simulate AI model inference delay
-    await Future.delayed(const Duration(milliseconds: 1400));
+    try {
+      final uri = AppConfig.apiUri('/crop-health/disease-scanner');
+      final request = http.MultipartRequest('POST', uri)
+        ..files.add(
+          http.MultipartFile.fromBytes(
+            'image',
+            bytes,
+            filename: picked.name.isNotEmpty ? picked.name : 'leaf_scan.jpg',
+          ),
+        );
 
-    if (mounted) {
-      setState(() {
-        _isAnalyzing = false;
-        _diagnosisResult = _punjabDiseasePresets.first; // Enriched with model output
-      });
+      final streamed = await request.send().timeout(const Duration(seconds: 20));
+      final resp = await http.Response.fromStream(streamed);
+
+      if (resp.statusCode == 200) {
+        final data = jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
+        final treatment = (data['treatment'] as Map<String, dynamic>?) ?? <String, dynamic>{};
+
+        if (mounted) {
+          setState(() {
+            _isAnalyzing = false;
+            _diagnosisResult = <String, dynamic>{
+              'crop': data['crop'] ?? 'Crop',
+              'common': data['disease_common'] ?? 'Unknown',
+              'scientific': data['disease_scientific'] ?? '',
+              'urdu': data['disease_urdu'] ?? (data['disease_common'] ?? 'نامعلوم'),
+              'confidence': (data['confidence_percentage'] as num?)?.toDouble() ?? 0.0,
+              'severity': data['severity'] ?? 'Uncertain',
+              'symptoms': data['symptoms'] ?? '',
+              'symptoms_ur': data['symptoms'] ?? '',
+              'spray': treatment['recommended_spray'] ?? 'N/A',
+              'dosage': treatment['dosage_per_acre'] ?? 'N/A',
+              'water_liters': (treatment['water_liters'] as num?)?.toInt() ?? 0,
+              'cost_pkr': (treatment['estimated_cost_pkr'] as num?)?.toInt() ?? 0,
+              'phi_days': (treatment['phi_days'] as num?)?.toInt() ?? 0,
+              'ipm_advice': data['immediate_action'] ?? '',
+              'ipm_advice_en': treatment['ipm_cultural_controls'] ?? data['immediate_action'] ?? '',
+            };
+          });
+        }
+      } else {
+        if (mounted) {
+          setState(() {
+            _isAnalyzing = false;
+            _scanError = 'Server error (${resp.statusCode}). Please check backend connection.';
+          });
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isAnalyzing = false;
+          _scanError = 'Could not reach AI backend (${AppConfig.apiBaseUrl}). Start backend and retry.';
+        });
+      }
     }
   }
 
   void _selectPreset(Map<String, dynamic> preset) {
     setState(() {
-      _selectedImagePath = null;
+      _selectedImageBytes = null;
+      _scanError = null;
       _diagnosisResult = preset;
     });
   }
@@ -183,12 +237,12 @@ class _DiseaseScannerScreenState extends ConsumerState<DiseaseScannerScreen>
               ),
               child: Stack(
                 children: <Widget>[
-                  // Background Image or Placeholder
-                  if (_selectedImagePath != null)
+                  // Background Image or Placeholder (Mobile + Web safe via Image.memory)
+                  if (_selectedImageBytes != null)
                     ClipRRect(
                       borderRadius: BorderRadius.circular(18),
-                      child: Image.file(
-                        File(_selectedImagePath!),
+                      child: Image.memory(
+                        _selectedImageBytes!,
                         fit: BoxFit.cover,
                         width: double.infinity,
                         height: double.infinity,
@@ -242,8 +296,8 @@ class _DiseaseScannerScreenState extends ConsumerState<DiseaseScannerScreen>
                     child: _CornerBracket(isTop: false, isLeft: false),
                   ),
 
-                  // Animated Scanning Laser
-                  if (_isAnalyzing || _selectedImagePath != null)
+                  // Animated Scanning Laser (only active while analyzing)
+                  if (_isAnalyzing)
                     AnimatedBuilder(
                       animation: _scanAnimationController,
                       builder: (context, child) {
@@ -397,6 +451,21 @@ class _DiseaseScannerScreenState extends ConsumerState<DiseaseScannerScreen>
               ),
             ),
             const SizedBox(height: 18),
+
+            if (_scanError != null)
+              Container(
+                margin: const EdgeInsets.only(bottom: 14),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.red.shade900.withAlpha(120),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Colors.redAccent),
+                ),
+                child: Text(
+                  _scanError!,
+                  style: const TextStyle(color: Colors.white, fontSize: 12),
+                ),
+              ),
 
             // Diagnosis Result Card
             if (_diagnosisResult != null) ...<Widget>[

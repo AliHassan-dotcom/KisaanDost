@@ -115,27 +115,42 @@ def load_model() -> Tuple[nn.Module, List[str], str]:
         except ValueError:
             raise PermissionError(f"Class mapping path is outside trusted project directory: {mapping_path}")
 
+        # Prefer newly trained Pakistan Multi-Crop EfficientNet-B0 if available
+        multicrop_ckpt = settings.project_root / "Kisaan_Dost_Data" / "models" / "best_pakistan_multicrop_efficientnet.pt"
+        multicrop_map = settings.project_root / "Kisaan_Dost_Data" / "data" / "processed" / "pakistan_multicrop_class_mapping.csv"
+        if multicrop_ckpt.exists() and multicrop_map.exists():
+            checkpoint_path = multicrop_ckpt
+            mapping_path = multicrop_map
+
         checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
         if not isinstance(checkpoint, dict) or "model_state_dict" not in checkpoint:
             raise ValueError("Invalid checkpoint: missing model_state_dict")
 
+        backbone = checkpoint.get("backbone") or "resnet18"
         head_architecture = checkpoint.get("head_architecture") or "baseline"
         num_classes = checkpoint.get("num_classes", _NUM_CLASSES)
 
-        model = models.resnet18(weights=None)
-        in_features = model.fc.in_features
-        model.fc = _build_head(head_architecture, in_features, num_classes)
+        if backbone == "efficientnet_b0":
+            model = models.efficientnet_b0(weights=None)
+            in_features = model.classifier[1].in_features
+            model.classifier = nn.Sequential(nn.Dropout(0.3), nn.Linear(in_features, num_classes))
+            _model_version = "pakistan_multicrop_efficientnet_b0"
+        else:
+            model = models.resnet18(weights=None)
+            in_features = model.fc.in_features
+            model.fc = _build_head(head_architecture, in_features, num_classes)
+            if head_architecture and head_architecture not in ("baseline", "default"):
+                _model_version = f"plantvillage_v2_{head_architecture}"
+            else:
+                _model_version = "plantvillage_v2"
+
         model.load_state_dict(checkpoint["model_state_dict"])
         model.eval()
 
-        id_to_class = _load_class_mapping(mapping_path)
+        id_to_class = checkpoint.get("classes") or _load_class_mapping(mapping_path)
 
         _model = model
         _id_to_class = id_to_class
-        if head_architecture and head_architecture not in ("baseline", "default"):
-            _model_version = f"plantvillage_v2_{head_architecture}"
-        else:
-            _model_version = "plantvillage_v2"
 
     return _model, _id_to_class, _model_version or "plantvillage_v2"
 
